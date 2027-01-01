@@ -44,14 +44,47 @@ jobs:
           mkdir -v -p build/windows
           godot --headless --verbose --export-release "Windows" build/windows/JunkToShine.exe
           test -s build/windows/JunkToShine.exe
-      - name: Zip'le
+          test -s build/windows/JunkToShine.pck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-ham
+          path: build/windows/
+
+  # Windows sunucusunda: oyun dosyasina simgeyi gom, kurulum sihirbazini ve zip'i uret
+  kurulum:
+    needs: [windows]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-ham
+          path: build/windows
+      - name: Simgeyi ve surum bilgisini exe'ye gom (rcedit)
+        shell: pwsh
         run: |
-          apt-get update -qq && apt-get install -y -qq zip > /dev/null
-          cd build/windows && zip -r ../JunkToShine-Windows.zip .
+          Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile rcedit.exe
+          .\rcedit.exe build\windows\JunkToShine.exe --set-icon icon.ico --set-version-string "ProductName" "Junk to Shine" --set-version-string "FileDescription" "Junk to Shine" --set-version-string "CompanyName" "Bogac Cavdar" --set-file-version "0.1.${{ github.run_number }}" --set-product-version "0.1.${{ github.run_number }}"
+          if ($LASTEXITCODE -ne 0) { throw "rcedit basarisiz" }
+      - name: Kurulum sihirbazini derle (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DSurum=0.1.${{ github.run_number }}" "/DKaynak=..\build\windows" kurulum\junk_to_shine.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC basarisiz" }
+          Get-Item build\JunkToShine-Kurulum.exe
+      - name: Zip'le
+        shell: pwsh
+        run: |
+          Copy-Item icon.ico build\windows\
+          Compress-Archive -Path build\windows\* -DestinationPath build\JunkToShine-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: build/JunkToShine-Windows.zip
+          path: |
+            build/JunkToShine-Kurulum.exe
+            build/JunkToShine-Windows.zip
 
   android:
     runs-on: ubuntu-latest
@@ -90,11 +123,12 @@ jobs:
           path: build/android/JunkToShine.apk
 
   release:
-    needs: [windows, android]
+    needs: [kurulum, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: "{windows,android}"
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
@@ -103,9 +137,11 @@ jobs:
           name: "Junk to Shine - derleme ${{ github.run_number }}"
           body: |
             Otomatik derleme.
-            - Windows: JunkToShine-Windows.zip dosyasini ac, JunkToShine.exe'yi calistir.
+            - Windows (onerilen): JunkToShine-Kurulum.exe'yi indir ve calistir; masaustune simgeli kisayol ekler.
+            - Windows (kurulumsuz): JunkToShine-Windows.zip dosyasini ac, JunkToShine.exe'yi calistir.
             - Android: JunkToShine.apk dosyasini telefona indirip kur (bilinmeyen kaynaklara izin ver).
           files: |
+            dist/JunkToShine-Kurulum.exe
             dist/JunkToShine-Windows.zip
             dist/JunkToShine.apk
           make_latest: true

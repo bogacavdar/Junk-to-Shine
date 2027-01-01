@@ -2,7 +2,11 @@
 
 Felaket durumdaki alanları temizleyip çöpten para kazandığın, aletlerini yükselttiğin rahatlatıcı bir temizlik oyunu. Godot 4.3, PC (Windows).
 
-**Son Windows sürümünü indir:** https://github.com/bogacavdar/Junk-to-Shine/releases/latest/download/JunkToShine-Windows.zip
+**Windows kurulumu (önerilen):** https://github.com/bogacavdar/Junk-to-Shine/releases/latest/download/JunkToShine-Kurulum.exe — masaüstüne simgeli kısayol ekler.
+
+**Kurulumsuz (zip):** https://github.com/bogacavdar/Junk-to-Shine/releases/latest/download/JunkToShine-Windows.zip
+
+**Android:** https://github.com/bogacavdar/Junk-to-Shine/releases/latest/download/JunkToShine.apk
 
 ## Kontroller
 - **Fare:** etrafa bak (birinci şahıs)
